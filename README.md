@@ -2,7 +2,7 @@
 
 **Know what you own. Know where it is. Never miss what needs attention.**
 
-**Live app:** https://harishvardhan27.github.io/lifeledger/
+**Live app:** https://harishvardhan27.github.io/LifeLedger/
 
 LifeLedger is a free, open-source, offline-first app for your phone. It keeps track of the things you own: their bills, warranties, services, repairs and renewals, and who you've lent them to. Your data stays on your phone. There is no account, no server, no tracking and no ads.
 
@@ -48,7 +48,7 @@ After the first visit it works without internet.
 There's no build step. It's plain HTML, CSS and JavaScript modules.
 
 ```bash
-git clone https://github.com/harishvardhan27/lifeledger.git
+git clone https://github.com/harishvardhan27/LifeLedger.git
 cd lifeledger
 python -m http.server 8080      # or: npx serve .
 # open http://localhost:8080
