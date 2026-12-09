@@ -3,6 +3,7 @@ import * as S from './state.js';
 import { openSheet, dialog, toast, success, confirm } from './ui/core.js';
 import { icon } from './ui/icons.js';
 import { field, chips, bindChips, setErr, clearErrs, val, photoField, bindPhoto, thumb } from './ui/components.js';
+import { samplePack } from './sampleLocales.js';
 import { esc, normPhone, fmtPhone, firstName, money, currencySymbol, currentRegion, phoneInputValue, waDigits } from './utils/format.js';
 import { today, addDays, addMonths, fmtShort, fmtDate, fmtWeekday, daysFromToday, span } from './utils/dates.js';
 import { addToCalendar } from './utils/media.js';
@@ -54,7 +55,7 @@ export function openLend(itemId = null) {
     subtitle: 'Know who has it and when it comes back',
     body: `
       ${it ? itemHeader(it) : `<div class="field" data-field="itemId"><label for="f-itemId">Item</label><select name="itemId" id="f-itemId"><option value="">Choose an item…</option>${itemOptions((i) => !S.activeLoanOf(i.id) && !S.openRepairOf(i.id))}</select><p class="err"></p></div>`}
-      ${field({ label: 'Borrower’s name', name: 'borrowerName', placeholder: 'e.g. Rahul', attrs: 'autocomplete="off" autocapitalize="words" list="borrower-list" enterkeyhint="next"' })}
+      ${field({ label: 'Borrower’s name', name: 'borrowerName', placeholder: `e.g. ${firstName(samplePack(S.regionCode()).people[1])}`, attrs: 'autocomplete="off" autocapitalize="words" list="borrower-list" enterkeyhint="next"' })}
       <datalist id="borrower-list">${S.borrowers().map((p) => `<option value="${esc(p.name)}">`).join('')}</datalist>
       ${people.length ? `<div class="suggest"><span>Lent before:</span>${people.map((p, i) => `<button type="button" class="chip sm" data-person="${i}">${icon('user', 14)}${esc(p.name)}</button>`).join('')}</div>` : ''}
       ${field({ label: 'Phone', name: 'borrowerPhone', type: 'tel', prefix: currentRegion().dial ? '+' + currentRegion().dial : '', placeholder: currentRegion().phonePh, optional: true, attrs: 'inputmode="tel" autocomplete="off" maxlength="20"', hint: 'Used only to open WhatsApp reminders. For another country, start with + and its code.' })}
@@ -454,7 +455,7 @@ export function openAddDocument(itemId) {
   const it = S.getItem(itemId);
   openSheet({
     title: 'Add document', subtitle: it?.name,
-    body: `<div class="field"><label>Type</label>${chips('type', S.DOC_TYPES, 'Bill')}</div>
+    body: `<div class="field"><label>Type</label>${chips('type', S.docTypesFor(S.regionCode()), 'Bill')}</div>
       ${photoField('Photo', 'image', null, { optional: false })}
       <div class="grid2">${field({ label: 'Issue date', name: 'issueDate', type: 'date', value: today() })}${field({ label: 'Expiry date', name: 'expiryDate', type: 'date', optional: true })}</div>
       ${field({ label: 'Notes', name: 'notes', optional: true, placeholder: 'Policy no, invoice no…' })}`,

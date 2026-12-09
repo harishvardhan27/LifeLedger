@@ -6,6 +6,7 @@ import { field, chips, bindChips, setErr, clearErrs, val, photoField, bindPhoto 
 import { esc, validLandline, validTaxId, currencySymbol, currentRegion } from '../utils/format.js';
 import { today, addMonths, fmtDate, daysFromToday, span, isValid } from '../utils/dates.js';
 import { handleError } from '../actions.js';
+import { samplePack } from '../sampleLocales.js';
 import { go } from '../router.js';
 
 const GUESS = [
@@ -42,7 +43,7 @@ export function openItemForm(itemId = null) {
           <h4 class="form-h">Purchase</h4>
           <div class="grid2">${field({ label: 'Brand', name: 'brand', value: v('brand'), placeholder: 'Dell', optional: true })}${field({ label: 'Model', name: 'model', value: v('model'), placeholder: 'Inspiron 3530', optional: true })}</div>
           <div class="grid2">${field({ label: 'Purchase date', name: 'purchaseDate', type: 'date', value: v('purchaseDate'), attrs: `max="${today()}"` })}${field({ label: 'Price', name: 'price', type: 'number', value: v('price'), prefix: currencySymbol(), placeholder: '0', attrs: 'inputmode="decimal" min="0"' })}</div>
-          ${field({ label: 'Seller', name: 'seller', value: v('seller'), placeholder: 'Croma, Amazon…', optional: true })}
+          ${field({ label: 'Seller', name: 'seller', value: v('seller'), placeholder: `${samplePack(S.regionCode()).stores.phone}, ${samplePack(S.regionCode()).stores.online}…`, optional: true })}
           ${field({ label: `${currentRegion().tax} on bill`, name: 'gstNo', value: v('gstNo'), placeholder: currentRegion().taxPh, optional: true, attrs: `autocapitalize="characters" maxlength="${currentRegion().taxRe ? 15 : 25}"` })}
 
           <h4 class="form-h">Warranty</h4>

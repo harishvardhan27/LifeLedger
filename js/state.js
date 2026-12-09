@@ -6,7 +6,9 @@ import { regionByCode, validCurrency, guessRegion } from './utils/region.js';
 
 export const CATEGORIES = ['Electronics', 'Home appliances', 'Furniture', 'Vehicles', 'Personal accessories', 'Tools & equipment', 'Sports', 'Other'];
 export const STATUSES = ['Available', 'Lent out', 'Under repair', 'In storage', 'Sold', 'Disposed'];
-export const DOC_TYPES = ['Bill', 'Warranty card', 'Insurance', 'Manual', 'Service receipt', 'RC', 'PUC'];
+export const DOC_TYPES = ['Bill', 'Warranty card', 'Insurance', 'Manual', 'Service receipt', 'Registration', 'Inspection', 'RC', 'PUC'];
+/** Document types offered when adding one: India uses RC/PUC, elsewhere Registration/Inspection. */
+export const docTypesFor = (region) => DOC_TYPES.filter((d) => (region === 'IN' ? !['Registration', 'Inspection'].includes(d) : !['RC', 'PUC'].includes(d)));
 
 export const data = { items: [], documents: [], loans: [], repairs: [], schedules: [], scheduleLogs: [], activity: [], meta: {} };
 

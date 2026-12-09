@@ -6,7 +6,7 @@
 
 LifeLedger is a free, open-source, offline-first app for your phone. It keeps track of the things you own: their bills, warranties, services, repairs and renewals, and who you've lent them to. Your data stays on your phone. There is no account, no server, no tracking and no ads.
 
-It's India-first but works anywhere. Pick your **country and currency** when you start, or later in Settings. That sets the currency (₹1,25,000 · $125,000 · 125.000 €), the phone format, and the tax-number label on bills (GSTIN, VAT, ABN…). About 30 countries are built in, and you can lend to people abroad by typing their number with + and the country code.
+It's India-first but works anywhere. Pick your **country and currency** when you start, or later in Settings. That sets the currency (₹1,25,000 · $125,000 · 125.000 €), the phone format, and the tax-number label on bills (GSTIN, VAT, ABN…). About 30 countries are built in, and you can lend to people abroad by typing their number with + and the country code. The sample data matches your country too: local names, shops, prices in your currency, and the right vehicle checks (PUC in India, MOT in the UK, TÜV in Germany…).
 
 ## Features
 
@@ -89,6 +89,7 @@ js/actions.js         bottom-sheet flows (lend, return, repair, schedule…)
 js/screens/*.js       one file per screen
 js/ui/*.js            sheets, dialogs, toasts, icons, components
 js/utils/region.js    country table: calling code, mobile rule, currency, tax label
+js/sampleLocales.js   per-country sample data (names, shops, cities, vehicles, prices)
 js/utils/*.js         dates, money/phone formatting, image compression, .ics
 tests/                node:test unit tests
 scripts/              repository checks

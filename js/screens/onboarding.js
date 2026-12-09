@@ -4,18 +4,19 @@ import { loadSampleData } from '../sample.js';
 import { go } from '../router.js';
 import { toast } from '../ui/core.js';
 import { protectStorage } from '../pwa.js';
-import { money, esc } from '../utils/format.js';
+import { money, esc, firstName, currentCurrency } from '../utils/format.js';
+import { samplePack, convert } from '../sampleLocales.js';
 import { REGIONS } from '../utils/region.js';
 
 // Built at render time so amounts use the country chosen/guessed for this device.
-const slides = () => [
+const slides = (P = samplePack(S.regionCode()), who = firstName(P.people[1])) => [
   {
     title: 'Everything you own,<br>in one calm place',
     text: 'Bills, warranties, services and repairs for your phone, laptop, AC, bike — no more digging through WhatsApp and drawers.',
     art: `<div class="ob-art a1">
       <div class="ob-card c1"><span class="ob-ic">${icon('laptop', 20)}</span><div><b>Dell laptop</b><i>Warranty · 12 days left</i></div><em class="amber"></em></div>
-      <div class="ob-card c2"><span class="ob-ic">${icon('fan', 20)}</span><div><b>Voltas AC</b><i>Service due in 3 days</i></div><em class="green"></em></div>
-      <div class="ob-card c3"><span class="ob-ic">${icon('receipt', 20)}</span><div><b>Bill saved</b><i>${money(62490)} · Croma</i></div><em class="green"></em></div>
+      <div class="ob-card c2"><span class="ob-ic">${icon('fan', 20)}</span><div><b>${esc(P.ac.brand)} AC</b><i>Service due in 3 days</i></div><em class="green"></em></div>
+      <div class="ob-card c3"><span class="ob-ic">${icon('receipt', 20)}</span><div><b>Bill saved</b><i>${money(convert(P.prices.laptop, P.base, currentCurrency()))} · ${esc(P.stores.phone)}</i></div><em class="green"></em></div>
     </div>`,
   },
   {
@@ -25,8 +26,8 @@ const slides = () => [
       <div class="ob-lend"><span class="ob-ic big">${icon('drill', 28)}</span>
         <div class="ob-arrow">${icon('arrowLR', 22)}</div>
         <span class="ob-avatar">R</span></div>
-      <div class="ob-pill red">${icon('clock', 14)}With Rahul · 4 days overdue</div>
-      <div class="ob-pill ghost">${icon('message', 14)}“Hi Rahul, just a reminder…”</div>
+      <div class="ob-pill red">${icon('clock', 14)}With ${esc(who)} · 4 days overdue</div>
+      <div class="ob-pill ghost">${icon('message', 14)}“Hi ${esc(who)}, just a reminder…”</div>
     </div>`,
   },
   {
