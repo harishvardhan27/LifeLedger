@@ -2,13 +2,14 @@ import * as S from '../state.js';
 import { icon } from '../ui/icons.js';
 import { chips, bindChips, thumb } from '../ui/components.js';
 import { confirm, dialog, toast, openSheet } from '../ui/core.js';
-import { esc } from '../utils/format.js';
+import { esc, money } from '../utils/format.js';
 import { downloadFile } from '../utils/media.js';
 import { today } from '../utils/dates.js';
 import { loadSampleData } from '../sample.js';
 import { back, go } from '../router.js';
 import { canInstall, promptInstall, isStandalone, isIOS } from '../pwa.js';
 import { getTheme, setTheme } from '../theme.js';
+import { REGIONS, CURRENCIES, regionByCode } from '../utils/region.js';
 import { APP_VERSION } from '../version.js';
 import { daysFromToday, fmtDate } from '../utils/dates.js';
 
@@ -30,6 +31,16 @@ export function render(view) {
         ${chips('window', [['7', '7 days'], ['15', '15 days'], ['30', '30 days']], String(S.reminderWindow()))}</div>
       <div class="set-row"><div><strong>Notifications while open</strong><small>${notif === 'unsupported' ? 'Not supported in this browser' : notif === 'denied' ? 'Blocked in browser settings' : 'A heads-up for overdue items when you open the app. No background alerts — use “Add to calendar” for those.'}</small></div>
         ${notif === 'unsupported' || notif === 'denied' ? '' : `<input type="checkbox" class="switch" data-notif ${notif === 'granted' && S.meta('notify', false) ? 'checked' : ''} aria-label="Notifications while open">`}</div>
+    </section>
+
+    <h3 class="sub-h">Country & currency</h3>
+    <section class="card set-card">
+      <div class="set-row col"><div><strong>Region</strong><small>Phone numbers, number style and the tax number label on bills</small></div>
+        <div class="region-grid">
+          <label>Country<select data-region>${REGIONS.map((r) => `<option value="${r.code}" ${r.code === S.regionCode() ? 'selected' : ''}>${r.flag} ${esc(r.name)}</option>`).join('')}</select></label>
+          <label>Currency<select data-currency>${CURRENCIES.map((c) => `<option value="${c}" ${c === S.currencyCode() ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+        </div>
+        <small class="hint">Example: ${esc(money(125000))}. Changing currency only changes the symbol — amounts you already saved aren’t converted.</small></div>
     </section>
 
     <h3 class="sub-h">Appearance</h3>
@@ -78,6 +89,15 @@ export function render(view) {
   });
 
   view.querySelector('[data-back]').addEventListener('click', () => back('home'));
+  view.querySelector('[data-region]').addEventListener('change', async (e) => {
+    const r = regionByCode(e.target.value);
+    await S.setRegionPrefs(r.code, r.currency);
+    toast(`${r.name} · ${r.currency}`);
+  });
+  view.querySelector('[data-currency]').addEventListener('change', async (e) => {
+    await S.setRegionPrefs(S.regionCode(), e.target.value);
+    toast(`Currency set to ${e.target.value}`);
+  });
   bindChips(view, async (name, v) => {
     if (name === 'window') { await S.setMeta('reminderWindow', Number(v)); toast(`Reminding ${v} days ahead`); }
     if (name === 'theme') setTheme(v);

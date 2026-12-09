@@ -4,15 +4,18 @@ import { loadSampleData } from '../sample.js';
 import { go } from '../router.js';
 import { toast } from '../ui/core.js';
 import { protectStorage } from '../pwa.js';
+import { money, esc } from '../utils/format.js';
+import { REGIONS } from '../utils/region.js';
 
-const SLIDES = [
+// Built at render time so amounts use the country chosen/guessed for this device.
+const slides = () => [
   {
     title: 'Everything you own,<br>in one calm place',
     text: 'Bills, warranties, services and repairs for your phone, laptop, AC, bike — no more digging through WhatsApp and drawers.',
     art: `<div class="ob-art a1">
       <div class="ob-card c1"><span class="ob-ic">${icon('laptop', 20)}</span><div><b>Dell laptop</b><i>Warranty · 12 days left</i></div><em class="amber"></em></div>
       <div class="ob-card c2"><span class="ob-ic">${icon('fan', 20)}</span><div><b>Voltas AC</b><i>Service due in 3 days</i></div><em class="green"></em></div>
-      <div class="ob-card c3"><span class="ob-ic">${icon('receipt', 20)}</span><div><b>Bill saved</b><i>₹62,490 · Croma</i></div><em class="green"></em></div>
+      <div class="ob-card c3"><span class="ob-ic">${icon('receipt', 20)}</span><div><b>Bill saved</b><i>${money(62490)} · Croma</i></div><em class="green"></em></div>
     </div>`,
   },
   {
@@ -34,6 +37,7 @@ const SLIDES = [
 ];
 
 export function render(view) {
+  const SLIDES = slides();
   document.body.classList.add('onboarding');
   view.innerHTML = `
     <section class="ob">
@@ -43,6 +47,9 @@ export function render(view) {
       <div class="ob-cta">
         <button class="btn primary block lg" data-next>Next</button>
         <div class="ob-final" hidden>
+          <label class="ob-region"><span>Your country</span>
+            <select data-region aria-label="Your country">${REGIONS.map((r) => `<option value="${r.code}" ${r.code === S.regionCode() ? 'selected' : ''}>${r.flag} ${esc(r.name)}</option>`).join('')}</select>
+            <small>Sets currency and phone format. You can change it in Settings.</small></label>
           <button class="btn primary block lg" data-sample>${icon('items', 18)}Try with sample items</button>
           <button class="btn secondary block lg" data-empty>Start empty</button>
         </div>
@@ -69,6 +76,7 @@ export function render(view) {
     const b = view.querySelector(sample ? '[data-sample]' : '[data-empty]');
     b.disabled = true;
     try {
+      await S.setRegionPrefs(view.querySelector('[data-region]').value);
       if (sample) await loadSampleData();
       await S.setMeta('onboarded', true, { silent: true });
       protectStorage();

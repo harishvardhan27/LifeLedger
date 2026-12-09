@@ -1,7 +1,8 @@
 // Domain logic: every possession rule is enforced here, inside single IndexedDB transactions.
 import * as db from './db.js';
 import { today, addMonths, daysFromToday, diffDays, fmtShort, isValid } from './utils/dates.js';
-import { uid, inr, firstName } from './utils/format.js';
+import { uid, money, firstName, setRegion, legacyPhone } from './utils/format.js';
+import { regionByCode, validCurrency, guessRegion } from './utils/region.js';
 
 export const CATEGORIES = ['Electronics', 'Home appliances', 'Furniture', 'Vehicles', 'Personal accessories', 'Tools & equipment', 'Sports', 'Other'];
 export const STATUSES = ['Available', 'Lent out', 'Under repair', 'In storage', 'Sold', 'Disposed'];
@@ -18,9 +19,43 @@ export class UserError extends Error {
 }
 
 export async function load() {
-  const all = await db.readAll();
+  let all = await db.readAll();
+  if (!(all.meta || []).some((m) => m.key === 'phoneE164' && m.value)) { await migratePhones(); all = await db.readAll(); }
   for (const s of db.DATA_STORES) data[s] = all[s] || [];
   data.meta = Object.fromEntries((all.meta || []).map((m) => [m.key, m.value]));
+  applyRegion();
+}
+
+/** v1.2: phone numbers are stored with their country code (+91…). Older data was Indian 10-digit only. */
+function migratePhones() {
+  return db.tx(['loans', 'meta'], 'readwrite', async (t) => {
+    for (const l of await t.all('loans')) {
+      const p = legacyPhone(l.borrowerPhone);
+      if (p !== l.borrowerPhone) await t.put('loans', { ...l, borrowerPhone: p });
+    }
+    await t.put('meta', { key: 'phoneE164', value: true });
+  });
+}
+
+// ---------- country & currency ----------
+/** Country code in use. People who used LifeLedger before v1.2 keep India. */
+export const regionCode = () => meta('region', meta('onboarded', false) ? 'IN' : guessRegion());
+export const currencyCode = () => meta('currency', regionByCode(regionCode())?.currency || 'INR');
+function applyRegion() {
+  setRegion(regionCode(), currencyCode());
+  if (typeof document !== 'undefined') document.documentElement.lang = regionByCode(regionCode())?.locale || 'en';
+}
+/** Save the country and currency; everything re-renders with the new formats. */
+export async function setRegionPrefs(region, currency) {
+  if (!regionByCode(region)) throw new UserError('Pick a country from the list.');
+  const cur = validCurrency(currency) ? currency : regionByCode(region).currency;
+  await db.tx(['meta'], 'readwrite', async (t) => {
+    await t.put('meta', { key: 'region', value: region });
+    await t.put('meta', { key: 'currency', value: cur });
+  });
+  data.meta.region = region; data.meta.currency = cur;
+  applyRegion();
+  emit();
 }
 async function commit() { await load(); emit(); }
 async function run(stores, fn) { const r = await db.tx(stores, 'readwrite', fn); await commit(); return r; }
@@ -162,7 +197,7 @@ const num = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v)
 // ---------- items ----------
 const EDITABLE = [
   ['name', 'name'], ['category', 'category'], ['brand', 'brand'], ['model', 'model'], ['serialNo', 'serial no'],
-  ['purchaseDate', 'purchase date'], ['price', 'price'], ['seller', 'seller'], ['gstNo', 'GST no'],
+  ['purchaseDate', 'purchase date'], ['price', 'price'], ['seller', 'seller'], ['gstNo', 'tax number'],
   ['warrantyMonths', 'warranty'], ['extendedWarrantyEnd', 'extended warranty'], ['location', 'location'],
   ['serviceCentreName', 'service centre'], ['serviceCentrePhone', 'service phone'], ['photo', 'photo'], ['notes', 'notes'],
 ];
@@ -198,7 +233,7 @@ export function saveItem(input, { billImage = null } = {}) {
       if (changed.length) await t.put('activity', act(rec.id, 'edit', `Details updated: ${changed.slice(0, 4).join(', ')}${changed.length > 4 ? '…' : ''}`));
     } else {
       rec = { ...clean, id: uid(), status: input.status === 'In storage' ? 'In storage' : 'Available', holder: null, archived: false, createdAt: now, updatedAt: now };
-      if (rec.purchaseDate) await t.put('activity', act(rec.id, 'purchase', `Bought${rec.seller ? ` from ${rec.seller}` : ''}${rec.price ? ` for ${inr(rec.price)}` : ''}`, rec.purchaseDate));
+      if (rec.purchaseDate) await t.put('activity', act(rec.id, 'purchase', `Bought${rec.seller ? ` from ${rec.seller}` : ''}${rec.price ? ` for ${money(rec.price)}` : ''}`, rec.purchaseDate));
       await t.put('activity', act(rec.id, 'add', 'Added to LifeLedger'));
     }
     await t.put('items', rec);
@@ -218,7 +253,7 @@ export function disposeItem(itemId, { status, date, amount, notes }) {
     await assertFree(t, it);
     const d = date || today();
     await t.put('items', { ...it, status, archived: true, holder: null, disposedDate: d, saleAmount: status === 'Sold' ? num(amount) : null, disposeNotes: notes || '', updatedAt: Date.now() });
-    await t.put('activity', act(itemId, 'dispose', status === 'Sold' ? `Sold${num(amount) ? ` for ${inr(amount)}` : ''}${notes ? ` · ${notes}` : ''}` : `Disposed${notes ? ` · ${notes}` : ''}`, d));
+    await t.put('activity', act(itemId, 'dispose', status === 'Sold' ? `Sold${num(amount) ? ` for ${money(amount)}` : ''}${notes ? ` · ${notes}` : ''}` : `Disposed${notes ? ` · ${notes}` : ''}`, d));
   });
 }
 export function restoreItem(itemId) {
@@ -329,7 +364,7 @@ export function startRepair(itemId, f) {
 
 export function completeRepair(repairId, f) {
   const cost = num(f.cost);
-  need(cost !== null && cost >= 0, 'Enter the repair cost (₹0 if it was free).');
+  need(cost !== null && cost >= 0, `Enter the repair cost (${money(0)} if it was free).`);
   return run(['items', 'repairs', 'activity'], async (t) => {
     const r = await t.get('repairs', repairId);
     need(r && r.status === 'open', 'This repair is already closed.');
@@ -340,7 +375,7 @@ export function completeRepair(repairId, f) {
     await t.put('repairs', r);
     const it = await t.get('items', r.itemId);
     if (it && it.status === 'Under repair') await t.put('items', { ...it, status: 'Available', holder: null, updatedAt: Date.now() });
-    await t.put('activity', act(r.itemId, 'repairDone', `Repair done${cost ? ` · ${inr(cost)}` : ' · no charge'}${r.partsReplaced ? ` · ${r.partsReplaced} replaced` : ''}`, done));
+    await t.put('activity', act(r.itemId, 'repairDone', `Repair done${cost ? ` · ${money(cost)}` : ' · no charge'}${r.partsReplaced ? ` · ${r.partsReplaced} replaced` : ''}`, done));
   });
 }
 
@@ -371,7 +406,7 @@ export function markScheduleDone(id, f) {
     s.lastDone = done;
     s.nextDue = s.intervalMonths ? addMonths(done, s.intervalMonths) : null;
     await t.put('schedules', s);
-    await t.put('activity', act(s.itemId, 'serviceDone', `${s.title} ${s.type === 'renewal' ? 'renewed' : 'done'}${cost ? ` · ${inr(cost)}` : ''}${s.nextDue ? ` · next ${fmtShort(s.nextDue)}` : ''}`, done));
+    await t.put('activity', act(s.itemId, 'serviceDone', `${s.title} ${s.type === 'renewal' ? 'renewed' : 'done'}${cost ? ` · ${money(cost)}` : ''}${s.nextDue ? ` · next ${fmtShort(s.nextDue)}` : ''}`, done));
     return s.nextDue;
   });
 }
@@ -478,6 +513,7 @@ export function sanitizeRecord(store, r) {
   for (const [k, kind] of Object.entries(SCHEMA[store])) out[k] = clean(kind, r[k]);
   if (REQUIRED[store].some((k) => out[k] === null || out[k] === '')) return null;
   if (store === 'loans' && out.status === 'returned' && !out.actualReturn) out.status = 'cancelled';
+  if (store === 'loans' && out.borrowerPhone) out.borrowerPhone = legacyPhone(out.borrowerPhone);
   if (store === 'items' && !out.createdAt) out.createdAt = Date.now();
   if (store === 'activity' && !out.ts) out.ts = 0;
   return out;
@@ -517,6 +553,8 @@ export function importData(json, mode = 'replace') {
     if (mode === 'replace' && json.meta && typeof json.meta === 'object') {
       const w = Number(json.meta.reminderWindow);
       if ([7, 15, 30].includes(w)) await t.put('meta', { key: 'reminderWindow', value: w });
+      if (regionByCode(json.meta.region)) await t.put('meta', { key: 'region', value: json.meta.region });
+      if (validCurrency(json.meta.currency)) await t.put('meta', { key: 'currency', value: json.meta.currency });
       await t.put('meta', { key: 'sample', value: json.meta.sample === true });
     }
     await t.put('meta', { key: 'onboarded', value: true });

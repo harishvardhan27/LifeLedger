@@ -3,7 +3,7 @@ import * as S from './state.js';
 import { openSheet, dialog, toast, success, confirm } from './ui/core.js';
 import { icon } from './ui/icons.js';
 import { field, chips, bindChips, setErr, clearErrs, val, photoField, bindPhoto, thumb } from './ui/components.js';
-import { esc, normPhone, fmtPhone, firstName, inr } from './utils/format.js';
+import { esc, normPhone, fmtPhone, firstName, money, currencySymbol, currentRegion, phoneInputValue, waDigits } from './utils/format.js';
 import { today, addDays, addMonths, fmtShort, fmtDate, fmtWeekday, daysFromToday, span } from './utils/dates.js';
 import { addToCalendar } from './utils/media.js';
 import { go } from './router.js';
@@ -57,7 +57,7 @@ export function openLend(itemId = null) {
       ${field({ label: 'Borrower’s name', name: 'borrowerName', placeholder: 'e.g. Rahul', attrs: 'autocomplete="off" autocapitalize="words" list="borrower-list" enterkeyhint="next"' })}
       <datalist id="borrower-list">${S.borrowers().map((p) => `<option value="${esc(p.name)}">`).join('')}</datalist>
       ${people.length ? `<div class="suggest"><span>Lent before:</span>${people.map((p, i) => `<button type="button" class="chip sm" data-person="${i}">${icon('user', 14)}${esc(p.name)}</button>`).join('')}</div>` : ''}
-      ${field({ label: 'Phone', name: 'borrowerPhone', type: 'tel', prefix: '+91', placeholder: '98765 43210', optional: true, attrs: 'inputmode="numeric" autocomplete="off" maxlength="14"', hint: 'Used only to open WhatsApp reminders' })}
+      ${field({ label: 'Phone', name: 'borrowerPhone', type: 'tel', prefix: currentRegion().dial ? '+' + currentRegion().dial : '', placeholder: currentRegion().phonePh, optional: true, attrs: 'inputmode="tel" autocomplete="off" maxlength="20"', hint: 'Used only to open WhatsApp reminders. For another country, start with + and its code.' })}
       <div class="field" data-field="expectedReturn">
         <label>Expected back</label>
         ${chips('due', [['3', '3 days'], ['7', '1 week'], ['14', '2 weeks'], ['custom', 'Custom']], '7')}
@@ -87,12 +87,12 @@ export function openLend(itemId = null) {
       nameIn.addEventListener('input', () => {
         submitLabel.textContent = nameIn.value.trim() ? `Lend to ${firstName(nameIn.value.trim())}` : 'Lend item';
         const known = S.borrowers().find((p) => p.name.toLowerCase() === nameIn.value.trim().toLowerCase());
-        if (known && known.phone && !phoneIn.value) phoneIn.value = fmtPhone(known.phone).replace('+91 ', '');
+        if (known && known.phone && !phoneIn.value) phoneIn.value = phoneInputValue(known.phone);
       });
       el.querySelectorAll('[data-person]').forEach((b) => b.addEventListener('click', () => {
         const p = people[Number(b.dataset.person)];
         nameIn.value = p.name;
-        phoneIn.value = p.phone ? fmtPhone(p.phone).replace('+91 ', '') : '';
+        phoneIn.value = p.phone ? phoneInputValue(p.phone) : '';
         nameIn.dispatchEvent(new Event('input'));
       }));
       setTimeout(() => (it ? nameIn : el.querySelector('[name=itemId]'))?.focus(), 350);
@@ -103,7 +103,7 @@ export function openLend(itemId = null) {
         if (!val(el, 'borrowerName')) return setErr(el, 'borrowerName', 'Who is borrowing it?');
         const rawPhone = val(el, 'borrowerPhone');
         const phone = rawPhone ? normPhone(rawPhone) : '';
-        if (rawPhone && !phone) return setErr(el, 'borrowerPhone', 'Enter a 10-digit Indian mobile number.');
+        if (rawPhone && !phone) return setErr(el, 'borrowerPhone', currentRegion().dial ? `Enter a valid ${currentRegion().name} mobile number, or start with + and the country code.` : 'Start with + and the country code, like +44 7700 900123.');
         if (!dateIn.value) return setErr(el, 'expectedReturn', 'Pick a return date.');
         if (dateIn.value < today()) return setErr(el, 'expectedReturn', 'Return date can’t be in the past.');
         const btn = ev.currentTarget; busy(btn, true);
@@ -208,7 +208,7 @@ export function openRemind(loanId) {
     onMount({ el, close }) {
       const ta = el.querySelector('textarea');
       const wa = el.querySelector('[data-wa]');
-      const upd = () => { wa.href = `https://wa.me/${phone ? '91' + phone : ''}?text=${encodeURIComponent(ta.value)}`; };
+      const upd = () => { wa.href = `https://wa.me/${phone ? waDigits(phone) : ''}?text=${encodeURIComponent(ta.value)}`; };
       ta.addEventListener('input', upd); upd();
       wa.addEventListener('click', () => { S.logReminder(l.id, 'WhatsApp').catch(() => {}); setTimeout(() => close(), 300); });
       el.querySelector('[data-copy]').addEventListener('click', async () => {
@@ -330,8 +330,8 @@ export function openRepairDone(repairId) {
   const it = S.getItem(r.itemId);
   openSheet({
     title: 'Repair done', subtitle: `${it.name} · ${r.issue}`,
-    body: `${r.underWarrantyClaim === 'yes' ? `<div class="note green">${icon('shieldCheck', 16)}Warranty claim — enter ₹0 if it was free.</div>` : ''}
-      ${field({ label: 'Total cost', name: 'cost', type: 'number', prefix: '₹', placeholder: '0', attrs: 'inputmode="decimal" min="0"' })}
+    body: `${r.underWarrantyClaim === 'yes' ? `<div class="note green">${icon('shieldCheck', 16)}Warranty claim — enter ${money(0)} if it was free.</div>` : ''}
+      ${field({ label: 'Total cost', name: 'cost', type: 'number', prefix: currencySymbol(), placeholder: '0', attrs: 'inputmode="decimal" min="0"' })}
       ${field({ label: 'Collected on', name: 'completedDate', type: 'date', value: today(), attrs: `min="${r.reportedDate}" max="${today()}"` })}
       ${field({ label: 'Parts replaced', name: 'partsReplaced', placeholder: 'e.g. Jar coupler', optional: true })}
       ${field({ label: 'Notes', name: 'notes', optional: true, placeholder: 'Service warranty, bill no…' })}`,
@@ -341,12 +341,12 @@ export function openRepairDone(repairId) {
       el.querySelector('[data-submit]').addEventListener('click', async (ev) => {
         clearErrs(el);
         const cost = val(el, 'cost');
-        if (cost === '' || isNaN(Number(cost)) || Number(cost) < 0) return setErr(el, 'cost', 'Enter the cost (₹0 if free).');
+        if (cost === '' || isNaN(Number(cost)) || Number(cost) < 0) return setErr(el, 'cost', `Enter the cost (${money(0)} if free).`);
         const btn = ev.currentTarget; busy(btn, true);
         try {
           await S.completeRepair(r.id, { cost, completedDate: val(el, 'completedDate'), partsReplaced: val(el, 'partsReplaced'), notes: val(el, 'notes') });
           await close();
-          success('Repair done', `${it.name} is back${Number(cost) ? ` · ${inr(cost)} added to its cost` : ''}`);
+          success('Repair done', `${it.name} is back${Number(cost) ? ` · ${money(cost)} added to its cost` : ''}`);
         } catch (e) { busy(btn, false); handleError(e, el); }
       });
     },
@@ -412,7 +412,7 @@ export function openMarkDone(scheduleId) {
   openSheet({
     title: renewal ? 'Mark renewed' : 'Mark service done', subtitle: `${s.title} · ${it?.name}`,
     body: `${field({ label: renewal ? 'Renewed on' : 'Done on', name: 'doneDate', type: 'date', value: today(), attrs: `max="${today()}"` })}
-      ${field({ label: 'Cost', name: 'cost', type: 'number', prefix: '₹', placeholder: '0', optional: true, attrs: 'inputmode="decimal" min="0"' })}
+      ${field({ label: 'Cost', name: 'cost', type: 'number', prefix: currencySymbol(), placeholder: '0', optional: true, attrs: 'inputmode="decimal" min="0"' })}
       ${field({ label: 'Notes', name: 'notes', optional: true, placeholder: renewal ? 'New policy number…' : 'What was done…' })}
       <div class="next-due note">${icon('calendar', 16)}<span></span></div>`,
     footer: `<button class="btn primary block lg" data-submit>${icon('check', 18)}${renewal ? 'Mark renewed' : 'Mark done'}</button>`,
@@ -486,7 +486,7 @@ export function openDispose(itemId) {
     title: 'Sold or disposed', subtitle: it.name,
     body: `<div class="segmented" data-chips="status"><button type="button" class="chip on" data-val="Sold">${icon('tag', 16)}Sold</button><button type="button" class="chip" data-val="Disposed">${icon('trash', 16)}Disposed</button></div>
       ${field({ label: 'Date', name: 'date', type: 'date', value: today(), attrs: `max="${today()}"` })}
-      <div class="sold-amt">${field({ label: 'Sold for', name: 'amount', type: 'number', prefix: '₹', optional: true, attrs: 'inputmode="decimal" min="0"' })}</div>
+      <div class="sold-amt">${field({ label: 'Sold for', name: 'amount', type: 'number', prefix: currencySymbol(), optional: true, attrs: 'inputmode="decimal" min="0"' })}</div>
       ${field({ label: 'Notes', name: 'notes', optional: true, placeholder: 'Sold on OLX, exchanged at store…' })}
       <p class="hint">${icon('archive', 14)} It moves to the archive. Its bills, repairs and history are kept.</p>`,
     footer: '<button class="btn primary block lg" data-submit>Confirm</button>',

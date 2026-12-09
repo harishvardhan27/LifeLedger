@@ -1,7 +1,7 @@
 import * as S from '../state.js';
 import { icon } from '../ui/icons.js';
 import { empty, countUp, thumb } from '../ui/components.js';
-import { esc, inr } from '../utils/format.js';
+import { esc, money } from '../utils/format.js';
 import { fmtLongToday } from '../utils/dates.js';
 import { openLend, pickReturn, openAddSchedule, openRemind, openMarkDone, openRepairDone } from '../actions.js';
 import { openItemForm } from './itemForm.js';
@@ -48,7 +48,7 @@ export function render(view, params, ctx) {
     <div class="sum-top">
       <div>
         <p class="label">Total purchase value</p>
-        <p class="big-num" data-count="${s.value}" data-fmt="inr">${ctx.first ? '₹0' : inr(s.value)}</p>
+        <p class="big-num" data-count="${s.value}" data-fmt="money">${money(ctx.first ? 0 : s.value)}</p>
       </div>
       <a class="sum-owned" href="#/items"><strong data-count="${s.owned}">${ctx.first ? 0 : s.owned}</strong><span>items<br>owned</span></a>
     </div>

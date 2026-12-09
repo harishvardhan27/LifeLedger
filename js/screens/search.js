@@ -1,7 +1,7 @@
 import * as S from '../state.js';
 import { icon } from '../ui/icons.js';
 import { itemRow, empty, thumb } from '../ui/components.js';
-import { esc, fmtPhone, normPhone, inr } from '../utils/format.js';
+import { esc, fmtPhone, normPhone, money } from '../utils/format.js';
 import { fmtShort } from '../utils/dates.js';
 import * as A from '../actions.js';
 import { back } from '../router.js';
@@ -34,7 +34,7 @@ export function render(view, params, ctx) {
       ${r.people.length ? `<h3 class="sub-h">People</h3>${r.people.map(person).join('')}` : ''}
       ${r.items.length ? `<h3 class="sub-h">Items <span class="muted">${r.items.length}</span></h3><div class="list card">${r.items.map(itemRow).join('')}</div>` : ''}
       ${r.docs.length ? `<h3 class="sub-h">Documents</h3><div class="list card">${r.docs.map((d) => { const it = S.getItem(d.itemId); return `<a class="row" href="#/item/${d.itemId}"><span class="row-ic">${icon('file', 18)}</span><div class="row-main"><div class="row-title">${esc(d.type)} · ${esc(it?.name || '')}</div><div class="row-sub">${fmtShort(d.issueDate)}${d.expiryDate ? ' · valid till ' + fmtShort(d.expiryDate) : ''}${d.notes ? ' · ' + esc(d.notes) : ''}</div></div>${icon('right', 18)}</a>`; }).join('')}</div>` : ''}
-      ${r.repairs.length ? `<h3 class="sub-h">Repairs</h3><div class="list card">${r.repairs.map((x) => { const it = S.getItem(x.itemId); return `<a class="row" href="#/item/${x.itemId}"><span class="row-ic">${icon('wrench', 18)}</span><div class="row-main"><div class="row-title">${esc(x.issue)}</div><div class="row-sub">${esc(it?.name || '')} · ${esc(x.serviceCentre || '')} · ${fmtShort(x.reportedDate)}</div></div><strong class="row-amt">${x.status === 'open' ? 'Open' : inr(x.cost)}</strong></a>`; }).join('')}</div>` : ''}
+      ${r.repairs.length ? `<h3 class="sub-h">Repairs</h3><div class="list card">${r.repairs.map((x) => { const it = S.getItem(x.itemId); return `<a class="row" href="#/item/${x.itemId}"><span class="row-ic">${icon('wrench', 18)}</span><div class="row-main"><div class="row-title">${esc(x.issue)}</div><div class="row-sub">${esc(it?.name || '')} · ${esc(x.serviceCentre || '')} · ${fmtShort(x.reportedDate)}</div></div><strong class="row-amt">${x.status === 'open' ? 'Open' : money(x.cost)}</strong></a>`; }).join('')}</div>` : ''}
       ${r.schedules.length ? `<h3 class="sub-h">Services & renewals</h3><div class="list card">${r.schedules.map((s) => { const it = S.getItem(s.itemId); return `<a class="row" href="#/item/${s.itemId}"><span class="row-ic">${icon(s.type === 'renewal' ? 'shield' : 'wrench', 18)}</span><div class="row-main"><div class="row-title">${esc(s.title)}</div><div class="row-sub">${esc(it?.name || '')}${s.nextDue ? ' · due ' + fmtShort(s.nextDue) : ''}${s.policyNo ? ' · ' + esc(s.policyNo) : ''}</div></div>${icon('right', 18)}</a>`; }).join('')}</div>` : ''}`;
     box.querySelectorAll('[data-remind]').forEach((b) => b.addEventListener('click', () => A.openRemind(b.dataset.remind)));
     box.querySelectorAll('[data-return]').forEach((b) => b.addEventListener('click', () => A.openReturn(b.dataset.return)));

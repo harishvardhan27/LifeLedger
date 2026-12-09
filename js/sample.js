@@ -105,11 +105,11 @@ export async function loadSampleData() {
   const drill = add({ name: 'Bosch power drill', category: 'Tools & equipment', brand: 'Bosch', model: 'GSB 500W Professional', serialNo: '3601A2C1F0', purchaseDate: addMonths(t, -10), price: 3299, seller: 'Amazon.in', warrantyMonths: 12, location: 'Tool box, balcony', serviceCentreName: 'Bosch Power Tools Service', serviceCentrePhone: '1800 266 1400' });
   bill(drill, { address: 'Online order', gst: '29AAICA3918J1ZE', invoiceNo: '402-7723811-01' });
   const a1 = addDays(t, -120);
-  R.loans.push({ id: uid(), itemId: drill.id, borrowerName: 'Arjun Mehta', borrowerPhone: '9845012345', lentDate: a1, expectedReturn: addDays(a1, 7), actualReturn: addDays(a1, 6), purpose: 'Hanging shelves', conditionBefore: 'Good', conditionAfter: 'Good', returnNotes: '', status: 'returned', cancelReason: '', sample: true });
+  R.loans.push({ id: uid(), itemId: drill.id, borrowerName: 'Arjun Mehta', borrowerPhone: '+919845012345', lentDate: a1, expectedReturn: addDays(a1, 7), actualReturn: addDays(a1, 6), purpose: 'Hanging shelves', conditionBefore: 'Good', conditionAfter: 'Good', returnNotes: '', status: 'returned', cancelReason: '', sample: true });
   act(drill.id, 'lend', `Lent to Arjun Mehta · due back ${fmtDate(addDays(a1, 7)).slice(0, 6)}`, a1);
   act(drill.id, 'return', 'Returned by Arjun Mehta · good', addDays(a1, 6));
   const r1 = addDays(t, -19);
-  R.loans.push({ id: uid(), itemId: drill.id, borrowerName: 'Rahul Sharma', borrowerPhone: '9876543210', lentDate: r1, expectedReturn: addDays(t, -5), actualReturn: null, purpose: 'Wall mounting TV', conditionBefore: 'Good', conditionAfter: '', status: 'active', cancelReason: '', sample: true });
+  R.loans.push({ id: uid(), itemId: drill.id, borrowerName: 'Rahul Sharma', borrowerPhone: '+919876543210', lentDate: r1, expectedReturn: addDays(t, -5), actualReturn: null, purpose: 'Wall mounting TV', conditionBefore: 'Good', conditionAfter: '', status: 'active', cancelReason: '', sample: true });
   drill.status = 'Lent out'; drill.holder = 'Rahul Sharma';
   act(drill.id, 'lend', 'Lent to Rahul Sharma · for wall mounting TV', r1);
 
@@ -117,7 +117,7 @@ export async function loadSampleData() {
   const sony = add({ name: 'Sony WH-1000XM5 headphones', category: 'Electronics', brand: 'Sony', model: 'WH-1000XM5 · Silver', serialNo: '5521874', purchaseDate: addMonths(t, -5), price: 29990, seller: 'Sony Center, MG Road', warrantyMonths: 12, location: 'Desk drawer', serviceCentreName: 'Sony Service Centre', serviceCentrePhone: '1800 103 7799' });
   bill(sony, { address: 'MG Road, Bengaluru', gst: '29AAACS2468Q1Z3', invoiceNo: 'SC/MG/3390' });
   const p1 = addDays(t, -5);
-  R.loans.push({ id: uid(), itemId: sony.id, borrowerName: 'Priya Nair', borrowerPhone: '9812345678', lentDate: p1, expectedReturn: addDays(t, 2), actualReturn: null, purpose: 'Flight to Delhi', conditionBefore: 'Like new', conditionAfter: '', status: 'active', cancelReason: '', sample: true });
+  R.loans.push({ id: uid(), itemId: sony.id, borrowerName: 'Priya Nair', borrowerPhone: '+919812345678', lentDate: p1, expectedReturn: addDays(t, 2), actualReturn: null, purpose: 'Flight to Delhi', conditionBefore: 'Like new', conditionAfter: '', status: 'active', cancelReason: '', sample: true });
   sony.status = 'Lent out'; sony.holder = 'Priya Nair';
   act(sony.id, 'lend', 'Lent to Priya Nair · for flight to Delhi', p1);
 

@@ -2,7 +2,7 @@ import * as S from '../state.js';
 import { icon } from '../ui/icons.js';
 import { statusPill, thumb, holderLine, empty } from '../ui/components.js';
 import { viewImage, confirm, toast } from '../ui/core.js';
-import { esc, inr, telHref } from '../utils/format.js';
+import { esc, money, telHref, currentRegion } from '../utils/format.js';
 import { fmtDate, fmtShort, span, daysFromToday, diffDays, today } from '../utils/dates.js';
 import { addToCalendar } from '../utils/media.js';
 import * as A from '../actions.js';
@@ -162,20 +162,20 @@ function panel(tab, it, bill) {
     return `
       <section class="card tco">
         <p class="label">Total cost of ownership</p>
-        <p class="big-num sm">${inr(c.total)}</p>
+        <p class="big-num sm">${money(c.total)}</p>
         <div class="tco-bar">${c.total ? [['p', c.purchase], ['r', c.repairs], ['s', c.services]].map(([k, v]) => v ? `<span class="tb-${k}" style="flex:${v}"></span>` : '').join('') : '<span class="tb-empty"></span>'}</div>
         <div class="tco-legend">
-          <span><i class="tb-p"></i>Purchase <b>${inr(c.purchase)}</b></span>
-          <span><i class="tb-r"></i>Repairs <b>${inr(c.repairs)}</b></span>
-          <span><i class="tb-s"></i>Services <b>${inr(c.services)}</b></span>
+          <span><i class="tb-p"></i>Purchase <b>${money(c.purchase)}</b></span>
+          <span><i class="tb-r"></i>Repairs <b>${money(c.repairs)}</b></span>
+          <span><i class="tb-s"></i>Services <b>${money(c.services)}</b></span>
         </div>
-        ${yrs && c.total ? `<p class="hint">≈ ${inr(c.total / yrs)} a year over ${span(diffDays(today(), it.purchaseDate))}${it.saleAmount ? ` · sold for ${inr(it.saleAmount)}` : ''}</p>` : ''}
+        ${yrs && c.total ? `<p class="hint">≈ ${money(c.total / yrs)} a year over ${span(diffDays(today(), it.purchaseDate))}${it.saleAmount ? ` · sold for ${money(it.saleAmount)}` : ''}</p>` : ''}
       </section>
       ${bill ? `<button class="bill-card card" data-a="bill"><img src="${esc(bill.image)}" alt="Bill"><span><strong>Bill</strong><small>${fmtDate(bill.issueDate)} · tap to zoom</small></span>${icon('right', 18)}</button>`
         : `<button class="bill-card card empty-bill" data-a="doc"><span class="bill-ph">${icon('receipt', 22)}</span><span><strong>No bill saved</strong><small>Snap it now so it’s here when you need it</small></span>${icon('plus', 18)}</button>`}
       <section class="card">
         <h3 class="card-h">Purchase</h3>
-        ${kv([['Bought on', it.purchaseDate ? fmtDate(it.purchaseDate) : ''], ['Price', it.price ? inr(it.price) : ''], ['Seller', esc(it.seller)], ['GST no.', esc(it.gstNo)], ['Model', esc(it.model)], ['Serial no.', esc(it.serialNo)], ['Warranty', it.warrantyMonths ? `${it.warrantyMonths} months` : ''], ['Extended till', it.extendedWarrantyEnd ? fmtDate(it.extendedWarrantyEnd) : ''], ['Kept at', esc(it.location)]]) || '<p class="muted">No purchase details yet. <button class="link-btn" data-a="edit">Add them</button></p>'}
+        ${kv([['Bought on', it.purchaseDate ? fmtDate(it.purchaseDate) : ''], ['Price', it.price ? money(it.price) : ''], ['Seller', esc(it.seller)], [currentRegion().tax, esc(it.gstNo)], ['Model', esc(it.model)], ['Serial no.', esc(it.serialNo)], ['Warranty', it.warrantyMonths ? `${it.warrantyMonths} months` : ''], ['Extended till', it.extendedWarrantyEnd ? fmtDate(it.extendedWarrantyEnd) : ''], ['Kept at', esc(it.location)]]) || '<p class="muted">No purchase details yet. <button class="link-btn" data-a="edit">Add them</button></p>'}
       </section>
       <section class="card">
         <h3 class="card-h">Service centre</h3>
@@ -203,7 +203,7 @@ function panel(tab, it, bill) {
     const logs = S.logsOfItem(id).sort((a, b) => b.doneDate.localeCompare(a.doneDate));
     if (!sch.length && !logs.length) return empty({ art: 'service', title: 'No services or renewals', text: 'Track AC service, RO filter, insurance, PUC and more. We’ll flag them when due.', action: `<button class="btn primary" data-a="service">${icon('plus', 18)}Add service</button>` });
     return `${sch.map((s) => schedCard(s)).join('')}
-      ${logs.length ? `<h3 class="sub-h">History</h3><div class="card list">${logs.map((l) => { const s = S.data.schedules.find((x) => x.id === l.scheduleId); return `<div class="row static"><span class="row-ic">${icon('check', 18)}</span><div class="row-main"><div class="row-title">${esc(s?.title || 'Service')}</div><div class="row-sub">${fmtDate(l.doneDate)}${l.notes ? ' · ' + esc(l.notes) : ''}</div></div><strong class="row-amt">${l.cost ? inr(l.cost) : '—'}</strong></div>`; }).join('')}</div>` : ''}
+      ${logs.length ? `<h3 class="sub-h">History</h3><div class="card list">${logs.map((l) => { const s = S.data.schedules.find((x) => x.id === l.scheduleId); return `<div class="row static"><span class="row-ic">${icon('check', 18)}</span><div class="row-main"><div class="row-title">${esc(s?.title || 'Service')}</div><div class="row-sub">${fmtDate(l.doneDate)}${l.notes ? ' · ' + esc(l.notes) : ''}</div></div><strong class="row-amt">${l.cost ? money(l.cost) : '—'}</strong></div>`; }).join('')}</div>` : ''}
       <button class="btn secondary block mt16" data-a="service">${icon('plus', 18)}Add service or renewal</button>`;
   }
   if (tab === 'repairs') {
@@ -212,7 +212,7 @@ function panel(tab, it, bill) {
     return `<div class="card list">${reps.map((r) => `<div class="row static"><span class="row-ic ${r.status === 'open' ? 'red' : ''}">${icon('wrench', 18)}</span>
       <div class="row-main"><div class="row-title">${esc(r.issue)}</div>
       <div class="row-sub">${esc(r.serviceCentre || 'Service centre')} · ${fmtShort(r.reportedDate)}${r.completedDate ? ` → ${fmtShort(r.completedDate)}` : ''}${r.underWarrantyClaim === 'yes' ? ' · warranty claim' : ''}${r.partsReplaced ? ' · ' + esc(r.partsReplaced) : ''}</div></div>
-      ${r.status === 'open' ? `<button class="btn primary sm" data-a="repairDone">Done</button>` : `<strong class="row-amt">${r.cost ? inr(r.cost) : 'Free'}</strong>`}</div>`).join('')}</div>`;
+      ${r.status === 'open' ? `<button class="btn primary sm" data-a="repairDone">Done</button>` : `<strong class="row-amt">${r.cost ? money(r.cost) : 'Free'}</strong>`}</div>`).join('')}</div>`;
   }
   if (tab === 'lending') {
     const loans = S.loansOf(id);

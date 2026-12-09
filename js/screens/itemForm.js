@@ -3,7 +3,7 @@ import * as S from '../state.js';
 import { openSheet, toast, confirm } from '../ui/core.js';
 import { icon, catIcon } from '../ui/icons.js';
 import { field, chips, bindChips, setErr, clearErrs, val, photoField, bindPhoto } from '../ui/components.js';
-import { esc, GST_RE, validLandline } from '../utils/format.js';
+import { esc, validLandline, validTaxId, currencySymbol, currentRegion } from '../utils/format.js';
 import { today, addMonths, fmtDate, daysFromToday, span, isValid } from '../utils/dates.js';
 import { handleError } from '../actions.js';
 import { go } from '../router.js';
@@ -41,9 +41,9 @@ export function openItemForm(itemId = null) {
         <div class="more-body">
           <h4 class="form-h">Purchase</h4>
           <div class="grid2">${field({ label: 'Brand', name: 'brand', value: v('brand'), placeholder: 'Dell', optional: true })}${field({ label: 'Model', name: 'model', value: v('model'), placeholder: 'Inspiron 3530', optional: true })}</div>
-          <div class="grid2">${field({ label: 'Purchase date', name: 'purchaseDate', type: 'date', value: v('purchaseDate'), attrs: `max="${today()}"` })}${field({ label: 'Price', name: 'price', type: 'number', value: v('price'), prefix: '₹', placeholder: '0', attrs: 'inputmode="decimal" min="0"' })}</div>
+          <div class="grid2">${field({ label: 'Purchase date', name: 'purchaseDate', type: 'date', value: v('purchaseDate'), attrs: `max="${today()}"` })}${field({ label: 'Price', name: 'price', type: 'number', value: v('price'), prefix: currencySymbol(), placeholder: '0', attrs: 'inputmode="decimal" min="0"' })}</div>
           ${field({ label: 'Seller', name: 'seller', value: v('seller'), placeholder: 'Croma, Amazon…', optional: true })}
-          ${field({ label: 'GST number on bill', name: 'gstNo', value: v('gstNo'), placeholder: '29ABCDE1234F1Z5', optional: true, attrs: 'autocapitalize="characters" maxlength="15"' })}
+          ${field({ label: `${currentRegion().tax} on bill`, name: 'gstNo', value: v('gstNo'), placeholder: currentRegion().taxPh, optional: true, attrs: `autocapitalize="characters" maxlength="${currentRegion().taxRe ? 15 : 25}"` })}
 
           <h4 class="form-h">Warranty</h4>
           <div class="field" data-field="warrantyMonths"><label>Warranty length</label>
@@ -58,7 +58,7 @@ export function openItemForm(itemId = null) {
 
           <h4 class="form-h">Service & location</h4>
           ${field({ label: 'Service centre', name: 'serviceCentreName', value: v('serviceCentreName'), placeholder: 'Dell Care, Koramangala', optional: true })}
-          ${field({ label: 'Service centre phone', name: 'serviceCentrePhone', type: 'tel', value: v('serviceCentrePhone'), placeholder: '1800 425 4026', optional: true })}
+          ${field({ label: 'Service centre phone', name: 'serviceCentrePhone', type: 'tel', value: v('serviceCentrePhone'), placeholder: currentRegion().tollPh || currentRegion().phonePh, optional: true })}
           ${field({ label: 'Where is it kept?', name: 'location', value: v('location'), placeholder: 'Study table, store room…', optional: true })}
           ${field({ label: 'Serial number', name: 'serialNo', value: v('serialNo'), optional: true, attrs: 'autocapitalize="characters"' })}
           ${canStore ? `<div class="field"><label>Status</label>${chips('status', [['Available', 'In use'], ['In storage', 'In storage']], it?.status === 'In storage' ? 'In storage' : 'Available')}</div>` : ''}
@@ -130,9 +130,9 @@ export function openItemForm(itemId = null) {
         const pd = val(el, 'purchaseDate');
         if (pd && pd > today()) { openDetails(); return setErr(el, 'purchaseDate', 'Purchase date can’t be in the future.'); }
         const gst = val(el, 'gstNo').toUpperCase();
-        if (gst && !GST_RE.test(gst)) { openDetails(); return setErr(el, 'gstNo', 'GSTIN looks wrong — it has 15 characters, like 29ABCDE1234F1Z5.'); }
+        if (!validTaxId(gst)) { openDetails(); return setErr(el, 'gstNo', currentRegion().taxRe ? 'GSTIN looks wrong — it has 15 characters, like 29ABCDE1234F1Z5.' : `That ${currentRegion().tax} looks wrong — use letters, digits, spaces or dashes.`); }
         if (get('wm') === 'custom' && !(Number(wmIn.value) > 0)) { openDetails(); return setErr(el, 'warrantyMonths', 'Enter the warranty in months.'); }
-        if (!validLandline(val(el, 'serviceCentrePhone'))) { openDetails(); return setErr(el, 'serviceCentrePhone', 'Use digits only, like 1800 425 4026.'); }
+        if (!validLandline(val(el, 'serviceCentrePhone'))) { openDetails(); return setErr(el, 'serviceCentrePhone', 'Use digits only, with + for a country code.'); }
         const btn = ev.currentTarget; btn.disabled = true;
         try {
           const id = await S.saveItem({

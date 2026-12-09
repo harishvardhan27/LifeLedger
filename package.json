@@ -1,6 +1,6 @@
 {
   "name": "lifeledger",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Know what you own, where it is, and what needs attention. A private, offline-first web app for bills, warranties, services, repairs and lending.",
   "private": true,
   "type": "module",

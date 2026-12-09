@@ -19,6 +19,7 @@ for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');
   const names = new Set();
   for (const m of src.matchAll(/export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z0-9_$]+)/g)) names.add(m[1]);
+  for (const m of src.matchAll(/export\s*\{([^}]+)\}/g)) m[1].split(',').forEach((n) => names.add(n.trim().split(/\s+as\s+/).pop()));
   exportsOf.set(path.resolve(f), names);
 }
 

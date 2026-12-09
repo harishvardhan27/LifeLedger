@@ -1,7 +1,7 @@
 import * as S from '../state.js';
 import { icon } from '../ui/icons.js';
 import { empty, topbar } from '../ui/components.js';
-import { esc, inr } from '../utils/format.js';
+import { esc, money } from '../utils/format.js';
 import { today, toISO, daysFromToday, fmtShort, fmtDate, monthName, span, parse } from '../utils/dates.js';
 import * as A from '../actions.js';
 
@@ -63,8 +63,8 @@ function list(sch, win) {
   const yearSpend = S.data.scheduleLogs.filter((l) => l.doneDate.slice(0, 4) === t.slice(0, 4)).reduce((s, l) => s + (Number(l.cost) || 0), 0);
   const sec = (title, arr, cls = '') => arr.length ? `<div class="section-head"><h2 class="${cls}">${title}</h2><span class="count-badge ${cls}">${arr.length}</span></div>${arr.map(card).join('')}` : '';
   return `${sec('Overdue', overdue, 'red')}${sec(`Due in the next ${win} days`, soon)}${sec('Later', later)}
-    ${logs.length ? `<div class="section-head"><h2>Recently done</h2><span class="muted sm">${inr(yearSpend)} this year</span></div>
-    <div class="card list">${logs.map((l) => { const s = S.data.schedules.find((x) => x.id === l.scheduleId); const it = S.getItem(l.itemId); return `<a class="row" href="#/item/${l.itemId}"><span class="row-ic">${icon('check', 18)}</span><div class="row-main"><div class="row-title">${esc(s?.title || 'Service')}</div><div class="row-sub">${esc(it?.name || '')} · ${fmtShort(l.doneDate)}</div></div><strong class="row-amt">${l.cost ? inr(l.cost) : '—'}</strong></a>`; }).join('')}</div>` : ''}`;
+    ${logs.length ? `<div class="section-head"><h2>Recently done</h2><span class="muted sm">${money(yearSpend)} this year</span></div>
+    <div class="card list">${logs.map((l) => { const s = S.data.schedules.find((x) => x.id === l.scheduleId); const it = S.getItem(l.itemId); return `<a class="row" href="#/item/${l.itemId}"><span class="row-ic">${icon('check', 18)}</span><div class="row-main"><div class="row-title">${esc(s?.title || 'Service')}</div><div class="row-sub">${esc(it?.name || '')} · ${fmtShort(l.doneDate)}</div></div><strong class="row-amt">${l.cost ? money(l.cost) : '—'}</strong></a>`; }).join('')}</div>` : ''}`;
 }
 const by = (a, b) => a.nextDue.localeCompare(b.nextDue);
 

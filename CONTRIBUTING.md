@@ -5,7 +5,8 @@ Thanks for helping. LifeLedger stays deliberately simple:
 - **No build step, no dependencies.** Plain HTML, CSS and ES modules served as-is.
 - **No network calls, no third-party code.** Anything that sends data off the device won't be merged.
 - **Mobile-first.** Test at 360–414px wide with large tap targets (44px or more), and check both light and dark themes.
-- **Indian formats.** Use `inr()` for amounts, `fmtDate()` for dates and `normPhone()` for phone numbers.
+- **Never hard-code ₹ or +91.** Use `money()` / `currencySymbol()` for amounts, `normPhone()` / `fmtPhone()` for phones and `currentRegion().tax` for the tax label. Use `fmtDate()` for dates.
+- **Adding a country** is one line in `js/utils/region.js`. The tests check that its example number passes its own mobile rule.
 
 ## Workflow
 

@@ -6,7 +6,7 @@
 
 LifeLedger is a free, open-source, offline-first app for your phone. It keeps track of the things you own: their bills, warranties, services, repairs and renewals, and who you've lent them to. Your data stays on your phone. There is no account, no server, no tracking and no ads.
 
-It's built for India: amounts in ₹ with Indian grouping (₹1,25,000), dates like 03 Nov 2026, +91 phone numbers, GSTIN on bills, and WhatsApp reminders.
+It's India-first but works anywhere. Pick your **country and currency** when you start, or later in Settings. That sets the currency (₹1,25,000 · $125,000 · 125.000 €), the phone format, and the tax-number label on bills (GSTIN, VAT, ABN…). About 30 countries are built in, and you can lend to people abroad by typing their number with + and the country code.
 
 ## Features
 
@@ -20,6 +20,7 @@ It's built for India: amounts in ₹ with Indian grouping (₹1,25,000), dates l
 - **Search** across items, people, sellers, serial numbers and notes.
 - **Insights:** spending, value by category and the items you lend most.
 - **Backup & family share:** export everything to a file and import it on another phone. You can also send selected items to a family member.
+- **Country & currency:** about 30 countries, 32 currencies, and an "Other country" option.
 - Light and dark themes, installable as an app, and works completely offline.
 
 ## Privacy & safety
@@ -59,7 +60,7 @@ The service worker is skipped on `127.0.0.1` so you always see fresh code while 
 ### Checks & tests
 
 ```bash
-npm test          # unit tests for dates, ₹ formatting, phone/GSTIN validation, import sanitising
+npm test          # unit tests for dates, currency and phone formats per country, tax IDs, import sanitising
 npm run check     # every import resolves, every module is in the offline cache, versions match
 ```
 
@@ -87,7 +88,8 @@ js/db.js              small IndexedDB wrapper (one transaction per action)
 js/actions.js         bottom-sheet flows (lend, return, repair, schedule…)
 js/screens/*.js       one file per screen
 js/ui/*.js            sheets, dialogs, toasts, icons, components
-js/utils/*.js         dates, ₹/phone formatting, image compression, .ics
+js/utils/region.js    country table: calling code, mobile rule, currency, tax label
+js/utils/*.js         dates, money/phone formatting, image compression, .ics
 tests/                node:test unit tests
 scripts/              repository checks
 ```

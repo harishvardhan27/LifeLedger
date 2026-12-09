@@ -3,7 +3,7 @@ import * as S from '../state.js';
 import { icon } from '../ui/icons.js';
 import { thumb, empty, statusPill } from '../ui/components.js';
 import { viewImage } from '../ui/core.js';
-import { esc, inr, telHref, firstName } from '../utils/format.js';
+import { esc, money, telHref, firstName } from '../utils/format.js';
 import { fmtDate, fmtShort, span } from '../utils/dates.js';
 import * as A from '../actions.js';
 import { back, go } from '../router.js';
@@ -79,14 +79,14 @@ function verdict(view, it) {
       <section class="card facts">
         <div><small>Bought</small><strong>${it.purchaseDate ? fmtDate(it.purchaseDate) : '—'}</strong></div>
         <div><small>From</small><strong>${esc(it.seller || '—')}</strong></div>
-        <div><small>Paid</small><strong>${it.price ? inr(it.price) : '—'}</strong></div>
+        <div><small>Paid</small><strong>${it.price ? money(it.price) : '—'}</strong></div>
         ${it.serialNo ? `<div><small>Serial</small><strong class="mono">${esc(it.serialNo)}</strong></div>` : ''}
       </section>
     </div>
 
     <section class="section">
       <div class="section-head"><h2>Past repairs</h2>${reps.length ? `<span class="count-badge">${reps.length}</span>` : ''}</div>
-      ${reps.length ? `<div class="card list">${reps.map((r) => `<div class="row static"><span class="row-ic ${r.status === 'open' ? 'red' : ''}">${icon('wrench', 18)}</span><div class="row-main"><div class="row-title">${esc(r.issue)}</div><div class="row-sub">${fmtShort(r.reportedDate)} · ${esc(r.serviceCentre || '—')}${r.status === 'open' ? ' · in progress' : ''}</div></div><strong class="row-amt">${r.status === 'open' ? '—' : r.cost ? inr(r.cost) : 'Free'}</strong></div>`).join('')}</div>` : '<p class="muted pad-x">No repairs so far.</p>'}
+      ${reps.length ? `<div class="card list">${reps.map((r) => `<div class="row static"><span class="row-ic ${r.status === 'open' ? 'red' : ''}">${icon('wrench', 18)}</span><div class="row-main"><div class="row-title">${esc(r.issue)}</div><div class="row-sub">${fmtShort(r.reportedDate)} · ${esc(r.serviceCentre || '—')}${r.status === 'open' ? ' · in progress' : ''}</div></div><strong class="row-amt">${r.status === 'open' ? '—' : r.cost ? money(r.cost) : 'Free'}</strong></div>`).join('')}</div>` : '<p class="muted pad-x">No repairs so far.</p>'}
     </section>
     <div class="sticky-cta">
       ${blocked ? `<p class="note amber">${icon('info', 16)}${esc(blocked)}</p>` : ''}

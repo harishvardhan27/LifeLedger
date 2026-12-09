@@ -1,6 +1,6 @@
 // Shared HTML building blocks.
 import { icon, catIcon } from './icons.js';
-import { esc } from '../utils/format.js';
+import { esc, money } from '../utils/format.js';
 import { fmtShort, span } from '../utils/dates.js';
 import { warranty, activeLoanOf, openRepairOf } from '../state.js';
 import { compressImage } from '../utils/media.js';
@@ -168,7 +168,7 @@ export function bindPhoto(root, name, current = null) {
 export function countUp(root) {
   root.querySelectorAll('[data-count]').forEach((el) => {
     const end = Number(el.dataset.count) || 0;
-    const fmt = el.dataset.fmt === 'inr' ? (n) => '₹' + Math.round(n).toLocaleString('en-IN') : (n) => String(Math.round(n));
+    const fmt = el.dataset.fmt === 'money' ? (n) => money(Math.round(n)) : (n) => String(Math.round(n));
     if (!end || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(end); return; }
     const t0 = performance.now(), dur = 900;
     const step = (t) => {

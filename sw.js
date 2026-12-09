@@ -1,12 +1,12 @@
 // Offline service worker. The app shell is precached; nothing is ever fetched from other sites.
 // Bump VERSION (and js/version.js) on every release so phones pick up the new files.
-const VERSION = 'll-v1.1.0';
+const VERSION = 'll-v1.2.0';
 const SHELL = [
   './', './index.html', './manifest.json', './css/styles.css',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png',
   './js/app.js', './js/db.js', './js/state.js', './js/router.js', './js/actions.js', './js/sample.js', './js/pwa.js', './js/theme.js', './js/version.js',
   './js/ui/icons.js', './js/ui/core.js', './js/ui/components.js',
-  './js/utils/dates.js', './js/utils/format.js', './js/utils/media.js',
+  './js/utils/dates.js', './js/utils/format.js', './js/utils/media.js', './js/utils/region.js',
   './js/screens/home.js', './js/screens/items.js', './js/screens/itemDetail.js', './js/screens/itemForm.js',
   './js/screens/lending.js', './js/screens/services.js', './js/screens/broke.js', './js/screens/search.js',
   './js/screens/settings.js', './js/screens/insights.js', './js/screens/onboarding.js',
